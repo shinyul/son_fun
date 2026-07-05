@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>사진으로 보는 동물상</title>
 <script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
 <style>
   :root{
     --ink:#20180f; --paper:#f6efe2; --paper-2:#efe4d0; --line:#c9b48f;
@@ -223,21 +224,51 @@ const body = $("body");
 
 let photoURL = null;
 let modelLoadPromise = null;
+let currentFile = null;  // 분석에 사용할 최종 파일(HEIC면 변환된 JPEG)
 
 function setMsg(text, type){
   msg.textContent = text || "";
   msg.className = "msg" + (type ? " "+type : "");
 }
 
-photoInput.addEventListener("change", ()=>{
+// HEIC/HEIF 여부 판별 (타입이 비어 오는 경우가 많아 확장자도 함께 확인)
+function isHeic(f){
+  const name = (f.name||"").toLowerCase();
+  const type = (f.type||"").toLowerCase();
+  return type.includes("heic") || type.includes("heif") ||
+         name.endsWith(".heic") || name.endsWith(".heif");
+}
+
+photoInput.addEventListener("change", async ()=>{
   const f = photoInput.files[0];
   if(!f){ return; }
-  if(!f.type.startsWith("image/")){
+
+  let usable = f;
+
+  if(isHeic(f)){
+    if(typeof heic2any === "undefined"){
+      setMsg("아이폰 사진(HEIC) 변환 도구를 불러오지 못했어요. 잠시 후 새로고침하거나, 아이폰 설정 → 카메라 → 포맷을 '높은 호환성'으로 바꿔 다시 촬영해 주세요.", "err");
+      return;
+    }
+    setMsg("아이폰 사진을 변환하는 중…", "");
+    try{
+      const converted = await heic2any({ blob: f, toType: "image/jpeg", quality: 0.9 });
+      const blob = Array.isArray(converted) ? converted[0] : converted;
+      usable = new File([blob], (f.name||"photo").replace(/\.(heic|heif)$/i, "") + ".jpg", { type: "image/jpeg" });
+    }catch(ex){
+      console.error("HEIC 변환 실패:", ex);
+      setMsg("아이폰 사진 변환에 실패했어요. 아이폰 설정 → 카메라 → 포맷을 '높은 호환성'으로 바꿔 다시 촬영하거나, 다른 사진을 시도해 주세요.", "err");
+      return;
+    }
+  } else if(!(f.type||"").startsWith("image/")){
     setMsg("이미지 파일만 올릴 수 있어요.", "err");
     return;
   }
+
+  currentFile = usable;
+
   if(photoURL) URL.revokeObjectURL(photoURL);
-  photoURL = URL.createObjectURL(f);
+  photoURL = URL.createObjectURL(usable);
 
   preview.onerror = ()=>{ setMsg("이미지를 표시할 수 없어요. 다른 사진을 시도해 주세요.", "err"); };
   preview.src = photoURL;
@@ -249,6 +280,7 @@ photoInput.addEventListener("change", ()=>{
 
 changeBtn.addEventListener("click", ()=>{
   photoInput.value = "";
+  currentFile = null;
   pickBtn.style.display = "block";
   previewWrap.style.display = "none";
   setMsg("", "");
@@ -265,7 +297,7 @@ function loadModels(){
 
 submitBtn.addEventListener("click", async ()=>{
   setMsg("", "");
-  const file = photoInput.files[0];
+  const file = currentFile || photoInput.files[0];
   if(!file){ setMsg("얼굴 사진을 먼저 올려주세요.", "err"); return; }
   if(typeof faceapi === "undefined"){
     setMsg("분석 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. (file://로 직접 열면 차단될 수 있어요)", "err");
