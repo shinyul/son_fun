@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사진으로 보는 동물상</title>
+<script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+<style>
+  :root{
+    --ink:#20180f; --paper:#f6efe2; --paper-2:#efe4d0; --line:#c9b48f;
+    --brand:#7b5e3b; --accent:#c26b3d; --accent-2:#3f6f5f; --shadow:rgba(45,32,18,.16);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+    background:
+      radial-gradient(circle at 15% 12%, #fbf6ea 0%, transparent 45%),
+      radial-gradient(circle at 85% 88%, #ece0c9 0%, transparent 50%),
+      var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex; align-items:center; justify-content:center; padding:24px 16px;
+  }
+  .card{
+    width:100%; max-width:440px;
+    background:linear-gradient(180deg,#fdfaf3,#f4ebd9);
+    border:1px solid var(--line); border-radius:22px;
+    box-shadow:0 20px 50px -18px var(--shadow), inset 0 1px 0 rgba(255,255,255,.7);
+    overflow:hidden;
+  }
+  .head{ padding:34px 30px 24px; border-bottom:1px dashed var(--line); }
+  .eyebrow{ font-size:12px; letter-spacing:.32em; text-transform:uppercase; color:var(--brand); font-weight:700; margin:0 0 10px; }
+  h1{ margin:0; font-size:28px; line-height:1.25; letter-spacing:-.02em; font-weight:800; }
+  h1 em{ font-style:normal; color:var(--accent); }
+  .sub{ margin:12px 0 0; font-size:13.5px; color:#6b5a44; line-height:1.6; }
+
+  .body{ padding:24px 30px 8px; }
+  .field{ margin-bottom:18px; }
+  .lbl{ display:block; font-size:13px; font-weight:700; margin-bottom:7px; color:#4d3d29; }
+  input[type=text]{
+    width:100%; padding:13px 14px; font-size:15px; font-family:inherit; color:var(--ink);
+    background:#fffdf8; border:1px solid var(--line); border-radius:12px; outline:none;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  input[type=text]:focus{ border-color:var(--accent); box-shadow:0 0 0 3px rgba(194,107,61,.16); }
+
+  .pickBtn{
+    display:block; width:100%; text-align:center;
+    border:1.5px dashed var(--line); border-radius:14px; background:#fffdf8;
+    padding:22px 16px; cursor:pointer; transition:.15s;
+  }
+  .pickBtn:hover{ border-color:var(--accent); background:#fffaf1; }
+  .pickBtn .ico{ font-size:34px; line-height:1; }
+  .pickBtn .t{ font-size:14px; font-weight:700; margin:8px 0 3px; color:#4d3d29; }
+  .pickBtn .h{ font-size:12px; color:#94815f; }
+  #photo{ display:none; }
+
+  .previewWrap{ margin-top:0; text-align:center; }
+  .previewWrap img{
+    width:auto; height:auto; max-width:100%; max-height:240px;
+    border-radius:12px; border:1px solid var(--line); display:block; margin:0 auto;
+  }
+  .previewWrap .change{
+    margin-top:8px; font-size:12px; color:var(--brand); font-weight:700;
+    background:none; border:none; cursor:pointer; text-decoration:underline; text-underline-offset:2px;
+  }
+
+  .segs{ display:flex; gap:10px; }
+  .seg{ flex:1; position:relative; }
+  .seg input{ position:absolute; opacity:0; inset:0; cursor:pointer; margin:0; }
+  .seg span{
+    display:block; text-align:center; padding:12px 0; font-size:14px; font-weight:700;
+    color:#6b5a44; background:#fffdf8; border:1px solid var(--line); border-radius:12px; transition:.15s;
+  }
+  .seg input:checked + span{
+    background:var(--accent); border-color:var(--accent); color:#fff;
+    box-shadow:0 6px 14px -6px rgba(194,107,61,.7);
+  }
+
+  .btn{
+    width:100%; margin:8px 0 4px; padding:15px; font-size:16px; font-weight:800;
+    font-family:inherit; letter-spacing:.02em; color:#fff;
+    background:linear-gradient(180deg,#8a6a42,#6b4f30); border:none; border-radius:14px;
+    cursor:pointer; transition:transform .12s, filter .12s;
+  }
+  .btn:hover{ filter:brightness(1.06); }
+  .btn:active{ transform:translateY(1px) scale(.996); }
+
+  .msg{ font-size:12.5px; margin:6px 0 12px; min-height:1em; line-height:1.5; }
+  .msg.err{ color:#b53f26; }
+  .foot{ padding:12px 30px 24px; text-align:center; font-size:11.5px; color:#94815f; line-height:1.6; }
+
+  .spinner{
+    width:24px; height:24px; border:3px solid rgba(123,94,59,.25);
+    border-top-color:var(--brand); border-radius:50%; animation:spin .8s linear infinite;
+    display:inline-block; vertical-align:middle;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg);} }
+  .loading{ text-align:center; padding:40px 30px; }
+  .loading p{ margin-top:14px; font-size:14px; color:#6b5a44; line-height:1.6; }
+
+  .result{ padding:32px 30px 28px; text-align:center; animation:pop .5s cubic-bezier(.2,.9,.3,1.2); }
+  @keyframes pop{ from{opacity:0; transform:scale(.9) translateY(10px);} to{opacity:1; transform:none;} }
+  .emoji{ font-size:78px; line-height:1; margin-bottom:4px; filter:drop-shadow(0 8px 12px rgba(45,32,18,.2)); animation:float 3.4s ease-in-out infinite; }
+  @keyframes float{ 0%,100%{transform:translateY(0);} 50%{transform:translateY(-9px);} }
+  .r-name{ font-size:28px; font-weight:800; letter-spacing:-.02em; margin:4px 0 2px; }
+  .r-name .hl{ color:var(--accent); }
+  .r-tag{ display:inline-block; font-size:12px; font-weight:700; letter-spacing:.05em; color:var(--accent-2); background:rgba(63,111,95,.1); border:1px solid rgba(63,111,95,.3); padding:5px 12px; border-radius:999px; margin:8px 0 6px; }
+  .match{ font-size:12px; color:#94815f; margin:0 0 16px; }
+  .traits{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:6px 0 18px; }
+  .trait{ font-size:12.5px; font-weight:700; color:#6b4f30; background:var(--paper-2); border:1px solid var(--line); padding:6px 12px; border-radius:999px; }
+  .r-desc{ font-size:14.5px; line-height:1.7; color:#4d3d29; background:#fffdf7; border:1px solid var(--line); border-radius:14px; padding:16px 18px; text-align:left; }
+  .ranklist{ margin:16px 0 4px; text-align:left; }
+  .ranklist h4{ font-size:12px; color:#94815f; margin:0 0 8px; font-weight:700; letter-spacing:.05em; }
+  .rank{ display:flex; align-items:center; gap:10px; margin-bottom:7px; }
+  .rank .re{ font-size:20px; width:26px; text-align:center; }
+  .rank .rn{ font-size:13px; font-weight:700; width:70px; color:#4d3d29; }
+  .bar{ flex:1; height:8px; background:var(--paper-2); border-radius:99px; overflow:hidden; }
+  .bar span{ display:block; height:100%; background:linear-gradient(90deg,#c8823f,#c26b3d); border-radius:99px; }
+  .rank .rp{ font-size:12px; font-weight:700; color:#94815f; width:36px; text-align:right; }
+  .again{ background:none; border:none; color:var(--brand); font-family:inherit; font-size:14px; font-weight:700; cursor:pointer; text-decoration:underline; text-underline-offset:3px; margin-top:20px; }
+  .again:hover{ color:var(--accent); }
+  @media (prefers-reduced-motion:reduce){ *{animation:none !important;} }
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="head">
+      <p class="eyebrow">Animal Face · 사진 동물상</p>
+      <h1>사진 속 얼굴로<br>닮은 <em>동물</em>을 찾아요</h1>
+      <p class="sub">얼굴 사진을 올리면 눈매·얼굴형·이목구비 비율을 분석해 닮은 동물상을 알려드려요. 사진은 기기 밖으로 전송되지 않아요.</p>
+    </div>
+
+    <div class="body" id="body">
+      <div class="field">
+        <span class="lbl">얼굴 사진</span>
+        <input type="file" id="photo" accept="image/*">
+
+        <label class="pickBtn" id="pickBtn" for="photo">
+          <div class="ico">📷</div>
+          <div class="t">사진 올리기</div>
+          <div class="h">정면 얼굴 사진이 가장 정확해요</div>
+        </label>
+
+        <div class="previewWrap" id="previewWrap" style="display:none">
+          <img id="preview" alt="업로드한 사진 미리보기">
+          <button type="button" class="change" id="changeBtn">다른 사진으로 바꾸기</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="name">이름 <span style="font-weight:400;color:#94815f">(선택)</span></label>
+        <input type="text" id="name" placeholder="예) 홍길동" autocomplete="off" maxlength="20">
+      </div>
+
+      <div class="field">
+        <span class="lbl">성별 <span style="font-weight:400;color:#94815f">(선택)</span></span>
+        <div class="segs">
+          <label class="seg"><input type="radio" name="gender" value="여성"><span>여성</span></label>
+          <label class="seg"><input type="radio" name="gender" value="남성"><span>남성</span></label>
+          <label class="seg"><input type="radio" name="gender" value="중성"><span>상관없음</span></label>
+        </div>
+      </div>
+
+      <p class="msg" id="msg"></p>
+      <button type="button" class="btn" id="submitBtn">닮은 동물 찾기</button>
+    </div>
+
+    <p class="foot">재미로 보는 콘텐츠입니다 · 모든 분석은 브라우저 안에서만 이루어집니다</p>
+  </main>
+
+<script>
+const MODEL_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model";
+
+const ANIMALS = [
+  {key:"cat",   emoji:"🐱", name:"고양이상", g:"any", tag:"도도·시크",
+   p:{eyeSlant:0.85, eyeSize:0.45, faceRound:0.45, mouthWide:0.4},
+   traits:["올라간 눈꼬리","시크함","도도미"],
+   desc:"살짝 올라간 눈꼬리에 도도하고 시크한 인상. 새침한 듯 자유로운 매력이 느껴지는 얼굴이에요."},
+  {key:"fox",   emoji:"🦊", name:"여우상", g:"any", tag:"세련·분위기",
+   p:{eyeSlant:0.8, eyeSize:0.4, faceRound:0.25, mouthWide:0.45},
+   traits:["갸름한 얼굴","또렷한 눈매","분위기미"],
+   desc:"갸름한 얼굴형에 또렷하고 올라간 눈매. 세련되고 분위기 있는 도회적인 인상이에요."},
+  {key:"rabbit",emoji:"🐰", name:"토끼상", g:"any", tag:"청순·러블리",
+   p:{eyeSlant:0.5, eyeSize:0.85, faceRound:0.75, mouthWide:0.35},
+   traits:["동그란 눈","맑은 인상","러블리"],
+   desc:"동그랗고 큰 눈에 맑고 사랑스러운 인상. 순수한 분위기로 편안함을 주는 얼굴이에요."},
+  {key:"deer",  emoji:"🦌", name:"사슴상", g:"any", tag:"청초·순수",
+   p:{eyeSlant:0.45, eyeSize:0.8, faceRound:0.35, mouthWide:0.4},
+   traits:["크고 맑은 눈","청초함","우아함"],
+   desc:"크고 맑은 눈에 청초하고 우아한 인상. 여리면서도 순수한 분위기를 지닌 얼굴이에요."},
+  {key:"dog",   emoji:"🐶", name:"강아지상", g:"any", tag:"다정·친근",
+   p:{eyeSlant:0.35, eyeSize:0.65, faceRound:0.65, mouthWide:0.6},
+   traits:["순한 눈매","다정함","친근미"],
+   desc:"순하고 다정한 인상에 편안한 미소. 함께 있으면 기분 좋아지는 친근한 얼굴이에요."},
+  {key:"bear",  emoji:"🐻", name:"곰상", g:"any", tag:"편안·포근",
+   p:{eyeSlant:0.4, eyeSize:0.45, faceRound:0.9, mouthWide:0.55},
+   traits:["둥근 얼굴","포근함","다정미"],
+   desc:"둥글고 포근한 인상. 넉넉하고 따뜻한 분위기로 곁에 두고 싶어지는 얼굴이에요."},
+  {key:"wolf",  emoji:"🐺", name:"늑대상", g:"male", tag:"카리스마·야성",
+   p:{eyeSlant:0.75, eyeSize:0.4, faceRound:0.3, mouthWide:0.5},
+   traits:["날카로운 눈매","카리스마","반전매력"],
+   desc:"날카로운 눈매에 강렬한 인상. 차가운 듯 반전 매력이 있어 시선을 끄는 얼굴이에요."},
+  {key:"tiger", emoji:"🐯", name:"호랑이상", g:"male", tag:"강인·남성미",
+   p:{eyeSlant:0.6, eyeSize:0.55, faceRound:0.55, mouthWide:0.65},
+   traits:["뚜렷한 이목구비","듬직함","존재감"],
+   desc:"뚜렷한 이목구비에 강인하고 듬직한 인상. 존재감 있는 남성적인 매력의 얼굴이에요."},
+  {key:"lion",  emoji:"🦁", name:"사자상", g:"male", tag:"리더·중후",
+   p:{eyeSlant:0.55, eyeSize:0.5, faceRound:0.7, mouthWide:0.7},
+   traits:["큰 이목구비","자신감","중후미"],
+   desc:"크고 시원한 이목구비에 자신감 있는 인상. 든든한 리더의 분위기가 느껴지는 얼굴이에요."},
+];
+
+const $ = id => document.getElementById(id);
+const photoInput = $("photo");
+const pickBtn = $("pickBtn");
+const previewWrap = $("previewWrap");
+const preview = $("preview");
+const changeBtn = $("changeBtn");
+const submitBtn = $("submitBtn");
+const msg = $("msg");
+const body = $("body");
+
+let photoURL = null;
+let modelLoadPromise = null;
+
+function setMsg(text, type){
+  msg.textContent = text || "";
+  msg.className = "msg" + (type ? " "+type : "");
+}
+
+photoInput.addEventListener("change", ()=>{
+  const f = photoInput.files[0];
+  if(!f){ return; }
+  if(!f.type.startsWith("image/")){
+    setMsg("이미지 파일만 올릴 수 있어요.", "err");
+    return;
+  }
+  if(photoURL) URL.revokeObjectURL(photoURL);
+  photoURL = URL.createObjectURL(f);
+
+  preview.onerror = ()=>{ setMsg("이미지를 표시할 수 없어요. 다른 사진을 시도해 주세요.", "err"); };
+  preview.src = photoURL;
+
+  pickBtn.style.display = "none";
+  previewWrap.style.display = "block";
+  setMsg("", "");
+});
+
+changeBtn.addEventListener("click", ()=>{
+  photoInput.value = "";
+  pickBtn.style.display = "block";
+  previewWrap.style.display = "none";
+  setMsg("", "");
+});
+
+function loadModels(){
+  if(modelLoadPromise) return modelLoadPromise;
+  modelLoadPromise = Promise.all([
+    faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+    faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+  ]);
+  return modelLoadPromise;
+}
+
+submitBtn.addEventListener("click", async ()=>{
+  setMsg("", "");
+  const file = photoInput.files[0];
+  if(!file){ setMsg("얼굴 사진을 먼저 올려주세요.", "err"); return; }
+  if(typeof faceapi === "undefined"){
+    setMsg("분석 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. (file://로 직접 열면 차단될 수 있어요)", "err");
+    return;
+  }
+
+  showLoading();
+
+  try{
+    await loadModels();
+  }catch(ex){
+    console.error("model load failed:", ex);
+    restore("AI 모델을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.");
+    return;
+  }
+
+  let img;
+  try{
+    img = await fileToImage(file);
+  }catch(ex){
+    console.error("image load failed:", ex);
+    restore("이미지를 여는 데 실패했어요. 다른 사진으로 시도해 주세요.");
+    return;
+  }
+
+  try{
+    let det = await faceapi
+      .detectSingleFace(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.3 }))
+      .withFaceLandmarks();
+    if(!det){
+      det = await faceapi
+        .detectSingleFace(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 608, scoreThreshold: 0.15 }))
+        .withFaceLandmarks();
+    }
+    if(!det){
+      restore("얼굴을 찾지 못했어요. 정면이 잘 보이고 밝은 사진으로 다시 시도해 주세요.");
+      return;
+    }
+    const feat = extractFeatures(det.landmarks);
+    const gender = (document.querySelector('input[name=gender]:checked')||{}).value || "중성";
+    const name = $("name").value.trim();
+    const ranked = matchAnimals(feat, gender, name);
+    showResult(ranked, name);
+  }catch(ex){
+    console.error("detection failed:", ex);
+    restore("분석 중 문제가 생겼어요. 다른 사진으로 다시 시도해 주세요.");
+  }
+});
+
+function fileToImage(file){
+  return new Promise((res,rej)=>{
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = async ()=>{
+      try{ if(img.decode) await img.decode(); }catch(_){}
+      res(img);
+    };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); rej(new Error("image load error")); };
+    img.src = url;
+  });
+}
+
+function extractFeatures(lm){
+  const pts = lm.positions;
+  const dist=(a,b)=>Math.hypot(a.x-b.x, a.y-b.y);
+  const faceW = dist(pts[0], pts[16]);
+  const faceH = dist(pts[27], pts[8]);
+  const lInner=pts[39], lOuter=pts[36];
+  const rInner=pts[42], rOuter=pts[45];
+  const eyeW = (dist(lInner,lOuter)+dist(rInner,rOuter))/2;
+  const slant = (((lInner.y-lOuter.y)+(rInner.y-rOuter.y))/2)/(eyeW||1);
+  const lH=(dist(pts[37],pts[41])+dist(pts[38],pts[40]))/2;
+  const rH=(dist(pts[43],pts[47])+dist(pts[44],pts[46]))/2;
+  const eyeOpen=((lH+rH)/2)/(eyeW||1);
+  const mouthW=dist(pts[48],pts[54]);
+  const mouthRatio=mouthW/(faceW||1);
+  const faceRatio=faceW/(faceH||1);
+  const norm=(v,lo,hi)=>Math.max(0,Math.min(1,(v-lo)/(hi-lo)));
+  return {
+    eyeSlant: norm(slant,-0.05,0.28),
+    eyeSize:  norm(eyeOpen,0.22,0.42),
+    faceRound:norm(faceRatio,0.9,1.5),
+    mouthWide:norm(mouthRatio,0.28,0.5),
+  };
+}
+
+function matchAnimals(feat, gender, name){
+  let pool = ANIMALS.filter(a=>{
+    if(a.g==="any") return true;
+    if(gender==="남성") return true;
+    if(gender==="여성") return a.g!=="male";
+    return true;
+  });
+  const weights={eyeSlant:1.1, eyeSize:1.2, faceRound:1.0, mouthWide:0.8};
+  const seed=hashSeed(name+"|"+gender);
+  const scored=pool.map((a,i)=>{
+    let d=0,wsum=0;
+    for(const k in weights){ const diff=feat[k]-a.p[k]; d+=weights[k]*diff*diff; wsum+=weights[k]; }
+    const rms=Math.sqrt(d/wsum);
+    const sim=1-rms;
+    const jitter=((seed>>(i%16))&1)?0.008:0;
+    return {a, sim:Math.max(0,sim-jitter)};
+  });
+  scored.sort((x,y)=>y.sim-x.sim);
+  const top=scored[0].sim;
+  scored.forEach(s=>{
+    s.pct=Math.round(Math.min(99,Math.max(52, 60+(s.sim-0.5)*80+(s.sim/(top||1))*8)));
+  });
+  return scored;
+}
+
+function hashSeed(str){
+  let h=2166136261;
+  for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); }
+  return h>>>0;
+}
+
+function showLoading(){
+  body.innerHTML = '<div class="loading"><span class="spinner"></span><p>얼굴을 분석하고 있어요…<br><span style="font-size:12px;color:#94815f">처음 실행 시 모델을 받느라 몇 초 걸릴 수 있어요</span></p></div>';
+}
+
+function restore(text){
+  body.innerHTML =
+    '<div class="loading"><p style="color:#b53f26">' + text +
+    '</p><button class="btn" style="max-width:200px;margin:14px auto 0" onclick="location.reload()">다시 시도</button></div>';
+}
+
+function showResult(ranked, name){
+  const best=ranked[0].a;
+  const others=ranked.slice(1,4);
+  const nameLabel = name ? escapeHtml(name)+"님은 " : "당신은 ";
+  const card=document.querySelector(".card");
+  card.innerHTML =
+    '<div class="result">' +
+      '<div class="emoji">'+best.emoji+'</div>' +
+      '<div class="r-name">'+nameLabel+'<span class="hl">'+best.name+'</span></div>' +
+      '<div class="r-tag">'+best.tag+'</div>' +
+      '<p class="match">닮은 정도 '+ranked[0].pct+'%</p>' +
+      '<div class="traits">'+best.traits.map(t=>'<span class="trait"># '+t+'</span>').join("")+'</div>' +
+      '<div class="r-desc">'+best.desc+'</div>' +
+      '<div class="ranklist"><h4>다른 동물과의 닮은 정도</h4>' +
+        others.map(o=>
+          '<div class="rank">' +
+            '<div class="re">'+o.a.emoji+'</div>' +
+            '<div class="rn">'+o.a.name+'</div>' +
+            '<div class="bar"><span style="width:'+o.pct+'%"></span></div>' +
+            '<div class="rp">'+o.pct+'%</div>' +
+          '</div>').join("") +
+      '</div>' +
+      '<button class="again" onclick="location.reload()">다른 사진으로 다시</button>' +
+    '</div>';
+}
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+</script>
+</body>
+</html>
