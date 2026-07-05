@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>사진으로 보는 동물상</title>
 <script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/heic-to@1.5.2/dist/iife/heic-to.js"></script>
 <style>
   :root{
     --ink:#20180f; --paper:#f6efe2; --paper-2:#efe4d0; --line:#c9b48f;
@@ -91,6 +91,17 @@
   .msg.err{ color:#b53f26; }
   .foot{ padding:12px 30px 24px; text-align:center; font-size:11.5px; color:#94815f; line-height:1.6; }
 
+  .history{ margin-top:8px; border-top:1px dashed var(--line); padding-top:16px; }
+  .hist-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .hist-head h4{ margin:0; font-size:13px; font-weight:800; color:#4d3d29; letter-spacing:.02em; }
+  .hist-clear{ background:none; border:none; font-family:inherit; font-size:11.5px; color:#94815f; cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
+  .hist-clear:hover{ color:var(--accent); }
+  .hist-row{ display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:10px; background:#fffdf8; border:1px solid var(--line); margin-bottom:6px; }
+  .hist-emoji{ font-size:20px; line-height:1; }
+  .hist-main{ flex:1; font-size:13px; font-weight:700; color:#4d3d29; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hist-pct{ font-size:12px; font-weight:800; color:var(--accent); }
+  .hist-time{ font-size:11px; color:#a8977a; white-space:nowrap; }
+
   .spinner{
     width:24px; height:24px; border:3px solid rgba(123,94,59,.25);
     border-top-color:var(--brand); border-radius:50%; animation:spin .8s linear infinite;
@@ -155,11 +166,10 @@
       </div>
 
       <div class="field">
-        <span class="lbl">성별 <span style="font-weight:400;color:#94815f">(선택)</span></span>
+        <span class="lbl">성별 <span style="font-weight:700;color:var(--accent)">*</span></span>
         <div class="segs">
           <label class="seg"><input type="radio" name="gender" value="여성"><span>여성</span></label>
           <label class="seg"><input type="radio" name="gender" value="남성"><span>남성</span></label>
-          <label class="seg"><input type="radio" name="gender" value="중성"><span>상관없음</span></label>
         </div>
       </div>
 
@@ -174,44 +184,231 @@
 const MODEL_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model";
 
 const ANIMALS = [
-  {key:"cat",   emoji:"🐱", name:"고양이상", g:"any", tag:"도도·시크",
-   p:{eyeSlant:0.85, eyeSize:0.45, faceRound:0.45, mouthWide:0.4},
-   traits:["올라간 눈꼬리","시크함","도도미"],
-   desc:"살짝 올라간 눈꼬리에 도도하고 시크한 인상. 새침한 듯 자유로운 매력이 느껴지는 얼굴이에요."},
-  {key:"fox",   emoji:"🦊", name:"여우상", g:"any", tag:"세련·분위기",
-   p:{eyeSlant:0.8, eyeSize:0.4, faceRound:0.25, mouthWide:0.45},
-   traits:["갸름한 얼굴","또렷한 눈매","분위기미"],
-   desc:"갸름한 얼굴형에 또렷하고 올라간 눈매. 세련되고 분위기 있는 도회적인 인상이에요."},
-  {key:"rabbit",emoji:"🐰", name:"토끼상", g:"any", tag:"청순·러블리",
-   p:{eyeSlant:0.5, eyeSize:0.85, faceRound:0.75, mouthWide:0.35},
-   traits:["동그란 눈","맑은 인상","러블리"],
-   desc:"동그랗고 큰 눈에 맑고 사랑스러운 인상. 순수한 분위기로 편안함을 주는 얼굴이에요."},
-  {key:"deer",  emoji:"🦌", name:"사슴상", g:"any", tag:"청초·순수",
-   p:{eyeSlant:0.45, eyeSize:0.8, faceRound:0.35, mouthWide:0.4},
-   traits:["크고 맑은 눈","청초함","우아함"],
-   desc:"크고 맑은 눈에 청초하고 우아한 인상. 여리면서도 순수한 분위기를 지닌 얼굴이에요."},
-  {key:"dog",   emoji:"🐶", name:"강아지상", g:"any", tag:"다정·친근",
-   p:{eyeSlant:0.35, eyeSize:0.65, faceRound:0.65, mouthWide:0.6},
-   traits:["순한 눈매","다정함","친근미"],
-   desc:"순하고 다정한 인상에 편안한 미소. 함께 있으면 기분 좋아지는 친근한 얼굴이에요."},
-  {key:"bear",  emoji:"🐻", name:"곰상", g:"any", tag:"편안·포근",
-   p:{eyeSlant:0.4, eyeSize:0.45, faceRound:0.9, mouthWide:0.55},
-   traits:["둥근 얼굴","포근함","다정미"],
-   desc:"둥글고 포근한 인상. 넉넉하고 따뜻한 분위기로 곁에 두고 싶어지는 얼굴이에요."},
-  {key:"wolf",  emoji:"🐺", name:"늑대상", g:"male", tag:"카리스마·야성",
-   p:{eyeSlant:0.75, eyeSize:0.4, faceRound:0.3, mouthWide:0.5},
-   traits:["날카로운 눈매","카리스마","반전매력"],
-   desc:"날카로운 눈매에 강렬한 인상. 차가운 듯 반전 매력이 있어 시선을 끄는 얼굴이에요."},
+  {key:"cat", emoji:"🐱", name:"고양이상", g:"any", tag:"도도·시크",
+   p:{eyeSlant:0.88, eyeSize:0.42, faceRound:0.42, mouthWide:0.40, eyeGap:0.45, browEye:0.55, noseLen:0.50, jawTaper:0.55},
+   traits:["올라간 눈꼬리", "시크함", "도도미", "섬세한 라인"],
+   desc:"살짝 올라간 눈꼬리와 또렷한 아이라인이 만드는 도도하고 시크한 인상이에요. 새침해 보여도 알고 보면 자유분방한 마이페이스 매력이 있죠. 감정을 쉽게 드러내지 않아 신비롭고, 무심한 표정마저 분위기 있게 소화해요. 첫인상은 차가워도 가까워질수록 반전 매력이 드러나 사람을 끌어당깁니다."},
+  {key:"fox", emoji:"🦊", name:"여우상", g:"any", tag:"세련·분위기",
+   p:{eyeSlant:0.82, eyeSize:0.40, faceRound:0.28, mouthWide:0.45, eyeGap:0.40, browEye:0.62, noseLen:0.58, jawTaper:0.35},
+   traits:["갸름한 얼굴", "또렷한 눈매", "분위기미", "세련미"],
+   desc:"갸름하고 각진 얼굴형에 또렷하고 살짝 올라간 눈매가 어우러진 도회적인 인상이에요. 화려하지 않아도 존재감이 뚜렷하고 어떤 스타일도 세련되게 소화하는 분위기파죠. 눈빛에 총명함과 여유가 담겨 어른스럽고 지적이에요. 무리에 있어도 눈에 띄고 사진이 잘 받는 타입입니다."},
+  {key:"rabbit", emoji:"🐰", name:"토끼상", g:"any", tag:"청순·러블리",
+   p:{eyeSlant:0.48, eyeSize:0.86, faceRound:0.74, mouthWide:0.35, eyeGap:0.55, browEye:0.45, noseLen:0.46, jawTaper:0.75},
+   traits:["동그란 눈", "맑은 인상", "러블리", "앳된 느낌"],
+   desc:"동그랗고 큰 눈에 맑고 투명한 기운이 감도는 사랑스러운 인상이에요. 웃을 때 상큼함이 번지는 청순 러블리 타입이죠. 나이보다 어려 보이는 동안이 많고 순수하고 여린 분위기가 보호본능을 자극해요. 다가가기 편안해 처음 보는 사람도 금세 마음을 열게 되는 얼굴입니다."},
+  {key:"deer", emoji:"🦌", name:"사슴상", g:"any", tag:"청초·순수",
+   p:{eyeSlant:0.44, eyeSize:0.82, faceRound:0.34, mouthWide:0.40, eyeGap:0.60, browEye:0.60, noseLen:0.55, jawTaper:0.45},
+   traits:["크고 맑은 눈", "청초함", "우아함", "여린 분위기"],
+   desc:"크고 맑은 눈망울에 청초하고 우아한 기품이 흐르는 인상이에요. 여리고 섬세하면서도 고고한 분위기가 있어 청순과 우아를 동시에 지닌 흔치 않은 타입이죠. 조용히 있어도 시선을 모으고 눈빛에 깊이가 있어 감성적이에요. 꾸미지 않아도 은은히 빛나는 자연스러운 아름다움이 매력입니다."},
+  {key:"dog", emoji:"🐶", name:"강아지상", g:"any", tag:"다정·친근",
+   p:{eyeSlant:0.34, eyeSize:0.66, faceRound:0.64, mouthWide:0.60, eyeGap:0.50, browEye:0.42, noseLen:0.48, jawTaper:0.70},
+   traits:["순한 눈매", "다정함", "친근미", "환한 미소"],
+   desc:"순하게 처진 눈매와 환한 미소가 다정함을 뿜어내는 인상이에요. 함께 있으면 마음이 편해지고 기분이 좋아지는 사랑받는 타입이죠. 감정 표현이 솔직하고 밝아 곁에 사람이 끊이지 않아요. 처음 만나도 오래 알던 사이처럼 편안한 다가가기 쉬운 얼굴입니다."},
+  {key:"bear", emoji:"🐻", name:"곰상", g:"any", tag:"편안·포근",
+   p:{eyeSlant:0.40, eyeSize:0.44, faceRound:0.88, mouthWide:0.55, eyeGap:0.48, browEye:0.35, noseLen:0.52, jawTaper:0.90},
+   traits:["둥근 얼굴", "포근함", "다정미", "듬직함"],
+   desc:"둥글둥글 포근한 윤곽에 넉넉한 여유가 묻어나는 인상이에요. 보고 있으면 마음이 편안해지는 따뜻하고 다정한 타입이죠. 든든하고 믿음직스러워 사람들이 곁에 두고 의지하고 싶어 해요. 화나도 무섭지 않고 어딘가 귀여운 구석이 있는 순한 카리스마의 얼굴입니다."},
+  {key:"panda", emoji:"🐼", name:"판다상", g:"any", tag:"귀여움·편안",
+   p:{eyeSlant:0.42, eyeSize:0.56, faceRound:0.84, mouthWide:0.45, eyeGap:0.62, browEye:0.40, noseLen:0.50, jawTaper:0.85},
+   traits:["또렷한 눈매", "동글동글", "귀여움", "호감형"],
+   desc:"둥근 얼굴에 또렷한 눈매가 콕 박힌, 보자마자 귀엽다는 말이 나오는 인상이에요. 순하면서도 개성 있는 이목구비 덕에 편안하면서 눈에 띄는 호감형이죠. 표정이 풍부하고 엉뚱한 매력이 있어 함께 있으면 즐거워요. 남녀노소에게 사랑받는 친근하고 귀여운 얼굴입니다."},
+  {key:"hamster", emoji:"🐹", name:"햄스터상", g:"any", tag:"앙증·발랄",
+   p:{eyeSlant:0.46, eyeSize:0.76, faceRound:0.82, mouthWide:0.45, eyeGap:0.58, browEye:0.38, noseLen:0.44, jawTaper:0.82},
+   traits:["볼록한 볼", "동그란 눈", "발랄함", "깜찍함"],
+   desc:"볼이 통통하고 동그란 눈이 반짝이는 앙증맞고 깜찍한 인상이에요. 웃으면 볼살이 오르며 더 사랑스러워지는 발랄한 타입이죠. 작은 행동 하나하나가 귀엽게 느껴지고 분위기를 밝게 만들어요. 동안이 많고 보고 있으면 저절로 미소가 지어지는 활기찬 얼굴입니다."},
+  {key:"squirrel", emoji:"🐿️", name:"다람쥐상", g:"any", tag:"똘망·상큼",
+   p:{eyeSlant:0.55, eyeSize:0.80, faceRound:0.60, mouthWide:0.40, eyeGap:0.52, browEye:0.46, noseLen:0.42, jawTaper:0.65},
+   traits:["똘망한 눈", "상큼함", "재빠른 인상", "동안"],
+   desc:"똘망똘망 빛나는 눈에 상큼하고 야무진 기운이 감도는 인상이에요. 오밀조밀한 이목구비가 재빠르고 영리한 느낌을 주는 생기 넘치는 타입이죠. 호기심 많고 활동적이라 함께 있으면 지루할 틈이 없어요. 야무지면서도 귀여운 반전 매력을 지닌 총명한 얼굴입니다."},
+  {key:"penguin", emoji:"🐧", name:"펭귄상", g:"any", tag:"순둥·엉뚱",
+   p:{eyeSlant:0.40, eyeSize:0.60, faceRound:0.70, mouthWide:0.50, eyeGap:0.55, browEye:0.38, noseLen:0.48, jawTaper:0.78},
+   traits:["순둥한 인상", "엉뚱미", "친근함", "묘한 귀여움"],
+   desc:"순둥순둥하면서 어딘가 엉뚱한 매력이 배어 있는 인상이에요. 진지한 표정마저 귀엽게 느껴지는 사람 좋아 보이는 타입이죠. 꾸밈없고 편안한 분위기라 함께 있으면 마음이 놓여요. 예상 밖의 엉뚱함으로 주변을 웃게 만드는 정겨운 얼굴입니다."},
+  {key:"owl", emoji:"🦉", name:"부엉이상", g:"any", tag:"지적·차분",
+   p:{eyeSlant:0.50, eyeSize:0.72, faceRound:0.55, mouthWide:0.40, eyeGap:0.65, browEye:0.55, noseLen:0.52, jawTaper:0.55},
+   traits:["큰 눈", "지적임", "차분함", "신비로움"],
+   desc:"크고 깊은 눈에 지적이고 차분한 기운이 감도는 인상이에요. 말수가 적어도 눈빛에 총명함이 담겨 사려 깊어 보이는 타입이죠. 침착하고 어른스러운 분위기라 신뢰감을 주고 신비로운 아우라가 있어요. 조용하지만 존재감이 뚜렷한 깊이 있는 얼굴입니다."},
+  {key:"cat_kitten", emoji:"🐈", name:"아기고양이상", g:"any", tag:"앙칼·큐트",
+   p:{eyeSlant:0.72, eyeSize:0.68, faceRound:0.55, mouthWide:0.38, eyeGap:0.48, browEye:0.48, noseLen:0.44, jawTaper:0.62},
+   traits:["또렷한 눈", "큐트함", "앙칼짐", "도도귀여움"],
+   desc:"또렷한 눈매에 앙칼진 귀여움이 공존하는 인상이에요. 도도한 고양이와 사랑스러움을 반씩 섞은 듯한 큐트한 타입이죠. 새침한 표정도 귀엽게 소화하고 톡톡 튀는 매력이 있어요. 도도미와 애교가 오가는 반전 있는 얼굴입니다."},
+  {key:"sheep", emoji:"🐑", name:"양상", g:"any", tag:"포근·순한",
+   p:{eyeSlant:0.42, eyeSize:0.62, faceRound:0.78, mouthWide:0.48, eyeGap:0.56, browEye:0.40, noseLen:0.50, jawTaper:0.80},
+   traits:["순한 눈", "포근함", "온화함", "부드러움"],
+   desc:"순하고 온화한 눈빛에 포근함이 감도는 인상이에요. 부드럽고 다정한 기운이 있어 곁에 있으면 마음이 편안해지는 타입이죠. 화를 잘 안 낼 것 같은 여유로운 분위기가 있어요. 은은하고 따뜻한 매력으로 오래 봐도 편안한 얼굴입니다."},
+  {key:"koala", emoji:"🐨", name:"코알라상", g:"any", tag:"느긋·순둥",
+   p:{eyeSlant:0.40, eyeSize:0.58, faceRound:0.82, mouthWide:0.46, eyeGap:0.60, browEye:0.36, noseLen:0.50, jawTaper:0.86},
+   traits:["둥근 윤곽", "느긋함", "순둥함", "편안함"],
+   desc:"둥근 윤곽에 느긋하고 순둥한 기운이 감도는 인상이에요. 서두르지 않는 여유로운 분위기가 있어 함께 있으면 마음이 놓이는 타입이죠. 나른한 듯 편안한 표정이 매력이에요. 보고 있으면 힐링되는 포근하고 정겨운 얼굴입니다."},
+  {key:"chick", emoji:"🐤", name:"병아리상", g:"any", tag:"말랑·앳된",
+   p:{eyeSlant:0.44, eyeSize:0.78, faceRound:0.80, mouthWide:0.42, eyeGap:0.56, browEye:0.36, noseLen:0.42, jawTaper:0.80},
+   traits:["말랑함", "앳된 눈", "연약함", "깜찍함"],
+   desc:"말랑하고 앳된 인상에 여린 기운이 감도는 얼굴이에요. 갓 태어난 듯 순수하고 보호본능을 자극하는 깜찍한 타입이죠. 동그란 눈과 부드러운 윤곽이 사랑스러워요. 어리고 여린 매력으로 지켜주고 싶어지는 얼굴입니다."},
+  {key:"bird", emoji:"🐦", name:"새상", g:"any", tag:"청량·경쾌",
+   p:{eyeSlant:0.55, eyeSize:0.70, faceRound:0.50, mouthWide:0.42, eyeGap:0.50, browEye:0.50, noseLen:0.46, jawTaper:0.55},
+   traits:["또렷한 눈", "청량함", "경쾌함", "산뜻함"],
+   desc:"또렷한 눈에 청량하고 경쾌한 기운이 감도는 인상이에요. 산뜻하고 가벼운 분위기라 함께 있으면 상쾌해지는 타입이죠. 재빠르고 발랄한 느낌이 있어 생기가 넘쳐요. 맑고 경쾌한 매력으로 기분을 밝게 만드는 얼굴입니다."},
+  {key:"mouse", emoji:"🐭", name:"생쥐상", g:"any", tag:"앙증·영리",
+   p:{eyeSlant:0.50, eyeSize:0.74, faceRound:0.62, mouthWide:0.38, eyeGap:0.50, browEye:0.42, noseLen:0.40, jawTaper:0.62},
+   traits:["작은 이목구비", "영리함", "앙증맞음", "재빠름"],
+   desc:"작고 오밀조밀한 이목구비에 영리한 기운이 감도는 인상이에요. 앙증맞으면서 눈치 빠른 느낌을 주는 재빠른 타입이죠. 소소한 귀여움이 있어 정이 가고 눈에 띄어요. 야무지고 총명한 매력의 깜찍한 얼굴입니다."},
+  {key:"dolphin", emoji:"🐬", name:"돌고래상", g:"any", tag:"해맑·상냥",
+   p:{eyeSlant:0.46, eyeSize:0.72, faceRound:0.58, mouthWide:0.55, eyeGap:0.52, browEye:0.44, noseLen:0.48, jawTaper:0.62},
+   traits:["해맑은 눈", "상냥함", "시원한 미소", "친화력"],
+   desc:"해맑은 눈과 시원한 미소가 상냥함을 뿜어내는 인상이에요. 밝고 친화력 좋은 분위기라 누구와도 금세 어울리는 타입이죠. 명랑하고 사교적이라 주변을 즐겁게 만들어요. 맑고 다정한 매력으로 호감을 사는 얼굴입니다."},
+  {key:"seal", emoji:"🦭", name:"물범상", g:"any", tag:"말랑·순둥",
+   p:{eyeSlant:0.40, eyeSize:0.66, faceRound:0.85, mouthWide:0.50, eyeGap:0.58, browEye:0.36, noseLen:0.48, jawTaper:0.88},
+   traits:["말랑 윤곽", "순둥함", "촉촉한 눈", "포근함"],
+   desc:"말랑하고 둥근 윤곽에 촉촉한 눈이 순둥함을 자아내는 인상이에요. 느긋하고 포근한 분위기라 보고 있으면 힐링되는 타입이죠. 어딘가 어리숙한 듯 귀여운 매력이 있어요. 편안하고 정겨운 분위기로 사랑받는 얼굴입니다."},
+  {key:"alpaca", emoji:"🦙", name:"알파카상", g:"any", tag:"엉뚱·몽환",
+   p:{eyeSlant:0.45, eyeSize:0.64, faceRound:0.45, mouthWide:0.44, eyeGap:0.62, browEye:0.42, noseLen:0.60, jawTaper:0.55},
+   traits:["긴 얼굴", "몽환적", "엉뚱미", "순함"],
+   desc:"길쭉한 얼굴에 몽환적이고 엉뚱한 기운이 감도는 인상이에요. 어딘가 멍한 듯 순한 분위기가 묘하게 귀여운 타입이죠. 느긋하고 마이페이스라 편안한 느낌을 줘요. 독특하고 정겨운 매력으로 자꾸 눈이 가는 얼굴입니다."},
+  {key:"otter", emoji:"🦦", name:"수달상", g:"any", tag:"장난·귀염",
+   p:{eyeSlant:0.48, eyeSize:0.70, faceRound:0.66, mouthWide:0.52, eyeGap:0.50, browEye:0.40, noseLen:0.44, jawTaper:0.68},
+   traits:["장난기", "귀염", "활발함", "친근함"],
+   desc:"장난기 어린 눈에 활발하고 귀여운 기운이 넘치는 인상이에요. 붙임성 좋고 명랑해서 함께 있으면 즐거운 분위기 메이커 타입이죠. 재빠르고 애교 있는 매력이 있어요. 친근하고 사랑스러워 인기가 많은 얼굴입니다."},
+  {key:"hedgehog", emoji:"🦔", name:"고슴도치상", g:"any", tag:"까칠·큐트",
+   p:{eyeSlant:0.58, eyeSize:0.66, faceRound:0.60, mouthWide:0.40, eyeGap:0.48, browEye:0.46, noseLen:0.42, jawTaper:0.58},
+   traits:["또렷한 눈", "까칠큐트", "도도함", "반전애교"],
+   desc:"또렷한 눈에 까칠한 듯 귀여운 기운이 공존하는 인상이에요. 겉으론 새침해도 속은 여린 반전 매력의 타입이죠. 도도함과 애교가 오가는 밀당 매력이 있어요. 알수록 정드는 큐트한 얼굴입니다."},
+  {key:"frog", emoji:"🐸", name:"개구리상", g:"any", tag:"개성·유쾌",
+   p:{eyeSlant:0.42, eyeSize:0.72, faceRound:0.72, mouthWide:0.62, eyeGap:0.68, browEye:0.35, noseLen:0.44, jawTaper:0.78},
+   traits:["넓은 미간", "큰 입", "개성미", "유쾌함"],
+   desc:"넓은 미간과 시원한 입매가 개성을 뿜어내는 인상이에요. 유쾌하고 넉살 좋은 분위기라 함께 있으면 웃음이 나는 타입이죠. 독특한 매력이 한 번 보면 잊히지 않아요. 친근하고 재치 있는 개성파 얼굴입니다."},
+  {key:"turtle", emoji:"🐢", name:"거북이상", g:"any", tag:"순둥·느긋",
+   p:{eyeSlant:0.40, eyeSize:0.56, faceRound:0.60, mouthWide:0.46, eyeGap:0.58, browEye:0.38, noseLen:0.54, jawTaper:0.72},
+   traits:["느긋한 눈", "순둥함", "진중함", "온화함"],
+   desc:"느긋한 눈빛에 순둥하고 진중한 기운이 감도는 인상이에요. 서두르지 않는 여유로운 분위기가 편안함을 주는 타입이죠. 우직하고 온화한 매력이 있어 신뢰가 가요. 오래 봐도 질리지 않는 정겨운 얼굴입니다."},
+  {key:"ladybug", emoji:"🐞", name:"무당벌레상", g:"any", tag:"깜찍·개성",
+   p:{eyeSlant:0.52, eyeSize:0.76, faceRound:0.72, mouthWide:0.42, eyeGap:0.54, browEye:0.40, noseLen:0.40, jawTaper:0.72},
+   traits:["동그란 눈", "깜찍함", "개성미", "산뜻함"],
+   desc:"동그란 눈에 깜찍하고 산뜻한 개성이 묻어나는 인상이에요. 작고 또렷한 이목구비가 눈에 띄는 귀여운 타입이죠. 밝고 톡톡 튀는 매력이 있어요. 보기만 해도 기분 좋아지는 사랑스러운 얼굴입니다."},
+  {key:"swan", emoji:"🦢", name:"백조상", g:"female", tag:"우아·기품",
+   p:{eyeSlant:0.55, eyeSize:0.62, faceRound:0.30, mouthWide:0.42, eyeGap:0.58, browEye:0.60, noseLen:0.60, jawTaper:0.38},
+   traits:["긴 목선", "우아함", "기품", "백조미"],
+   desc:"길고 우아한 선에 기품이 흐르는 인상이에요. 고고하고 세련된 분위기라 어디서든 시선을 모으는 백조 같은 타입이죠. 단정하면서 화사한 매력이 있어요. 클래식한 아름다움으로 오래 기억되는 얼굴입니다."},
+  {key:"butterfly", emoji:"🦋", name:"나비상", g:"female", tag:"화사·몽환",
+   p:{eyeSlant:0.60, eyeSize:0.72, faceRound:0.42, mouthWide:0.44, eyeGap:0.52, browEye:0.55, noseLen:0.50, jawTaper:0.48},
+   traits:["화사한 눈", "몽환미", "화려함", "여림"],
+   desc:"화사한 눈매에 몽환적이고 화려한 기운이 감도는 인상이에요. 여리면서도 눈부신 분위기라 시선을 사로잡는 타입이죠. 하늘하늘한 매력이 있어 로맨틱해요. 보는 사람을 설레게 하는 화려한 얼굴입니다."},
+  {key:"kitten_f", emoji:"😻", name:"새끼고양이상", g:"female", tag:"큐트·애교",
+   p:{eyeSlant:0.70, eyeSize:0.75, faceRound:0.58, mouthWide:0.38, eyeGap:0.48, browEye:0.46, noseLen:0.42, jawTaper:0.62},
+   traits:["큰 눈", "애교", "큐트함", "사랑스러움"],
+   desc:"크고 반짝이는 눈에 애교가 뚝뚝 묻어나는 인상이에요. 도도한 고양이와 사랑스러움을 섞은 큐트한 타입이죠. 새침한 표정도 귀엽게 소화해요. 자꾸 보고 싶어지는 매혹적인 얼굴입니다."},
+  {key:"peach", emoji:"🍑", name:"복숭아상", g:"female", tag:"화사·말랑",
+   p:{eyeSlant:0.46, eyeSize:0.72, faceRound:0.78, mouthWide:0.46, eyeGap:0.54, browEye:0.40, noseLen:0.44, jawTaper:0.82},
+   traits:["볼록한 볼", "화사함", "말랑함", "혈색좋음"],
+   desc:"볼록한 볼에 화사하고 말랑한 기운이 감도는 인상이에요. 혈색 좋고 생기 넘치는 분위기라 사랑스러운 타입이죠. 복숭아처럼 달콤한 매력이 있어요. 보고 있으면 기분 좋아지는 화사한 얼굴입니다."},
+  {key:"flower", emoji:"🌸", name:"벚꽃상", g:"female", tag:"화사·청순",
+   p:{eyeSlant:0.48, eyeSize:0.74, faceRound:0.55, mouthWide:0.42, eyeGap:0.55, browEye:0.48, noseLen:0.48, jawTaper:0.60},
+   traits:["화사한 인상", "청순함", "봄기운", "여림"],
+   desc:"화사하고 청순한 기운에 봄바람 같은 인상이에요. 여리면서도 화사한 분위기라 곁에 있으면 화사해지는 타입이죠. 은은하고 부드러운 매력이 있어요. 봄날처럼 설레는 청순한 얼굴입니다."},
+  {key:"wolf", emoji:"🐺", name:"늑대상", g:"male", tag:"카리스마·야성",
+   p:{eyeSlant:0.78, eyeSize:0.40, faceRound:0.30, mouthWide:0.50, eyeGap:0.42, browEye:0.68, noseLen:0.58, jawTaper:0.38},
+   traits:["날카로운 눈매", "카리스마", "반전매력", "차도남"],
+   desc:"날카롭게 뻗은 눈매와 각진 윤곽이 강렬한 인상을 만드는 얼굴이에요. 차갑고 시크해 보여도 웃을 때 확 무너지는 반전 매력이 치명적인 타입이죠. 과묵하고 도도한 속에 뜨거움을 숨겨 알수록 빠져들어요. 카리스마와 야성미로 존재감이 확실한 얼굴입니다."},
   {key:"tiger", emoji:"🐯", name:"호랑이상", g:"male", tag:"강인·남성미",
-   p:{eyeSlant:0.6, eyeSize:0.55, faceRound:0.55, mouthWide:0.65},
-   traits:["뚜렷한 이목구비","듬직함","존재감"],
-   desc:"뚜렷한 이목구비에 강인하고 듬직한 인상. 존재감 있는 남성적인 매력의 얼굴이에요."},
-  {key:"lion",  emoji:"🦁", name:"사자상", g:"male", tag:"리더·중후",
-   p:{eyeSlant:0.55, eyeSize:0.5, faceRound:0.7, mouthWide:0.7},
-   traits:["큰 이목구비","자신감","중후미"],
-   desc:"크고 시원한 이목구비에 자신감 있는 인상. 든든한 리더의 분위기가 느껴지는 얼굴이에요."},
+   p:{eyeSlant:0.60, eyeSize:0.55, faceRound:0.55, mouthWide:0.65, eyeGap:0.48, browEye:0.60, noseLen:0.55, jawTaper:0.68},
+   traits:["뚜렷한 이목구비", "듬직함", "존재감", "남성미"],
+   desc:"뚜렷하고 진한 이목구비에 강인함이 뿜어져 나오는 인상이에요. 듬직하고 믿음직스러워 존재감이 확실한 남성적인 타입이죠. 카리스마 있는 겉모습과 달리 의리 있고 든든해요. 강렬하면서 정이 느껴지는 리더의 얼굴입니다."},
+  {key:"lion", emoji:"🦁", name:"사자상", g:"male", tag:"리더·중후",
+   p:{eyeSlant:0.55, eyeSize:0.50, faceRound:0.70, mouthWide:0.70, eyeGap:0.52, browEye:0.58, noseLen:0.58, jawTaper:0.85},
+   traits:["큰 이목구비", "자신감", "중후미", "포용력"],
+   desc:"크고 시원한 이목구비에 자신감과 여유가 넘치는 인상이에요. 중후하고 관록 있어 자연스럽게 중심이 되는 리더 타입이죠. 강해 보이면서도 넉넉한 포용력이 있어 사람들이 기대요. 위엄과 따뜻함을 겸비한 든든한 얼굴입니다."},
+  {key:"horse", emoji:"🐴", name:"말상", g:"male", tag:"댄디·훈훈",
+   p:{eyeSlant:0.50, eyeSize:0.50, faceRound:0.35, mouthWide:0.60, eyeGap:0.55, browEye:0.55, noseLen:0.62, jawTaper:0.45},
+   traits:["긴 얼굴형", "시원한 이목구비", "댄디함", "훈훈미"],
+   desc:"길고 시원하게 뻗은 얼굴형에 단정한 이목구비가 어우러진 댄디한 인상이에요. 이지적이면서 훈훈해 슈트가 잘 어울리는 어른스러운 타입이죠. 성실하고 진중해 보여 신뢰감을 줘요. 유행 안 타는 클래식한 매력의 얼굴입니다."},
+  {key:"monkey", emoji:"🐵", name:"원숭이상", g:"male", tag:"장난·유쾌",
+   p:{eyeSlant:0.55, eyeSize:0.65, faceRound:0.60, mouthWide:0.68, eyeGap:0.50, browEye:0.42, noseLen:0.44, jawTaper:0.62},
+   traits:["장난기", "유쾌함", "친근함", "재치"],
+   desc:"장난기 어린 눈빛에 유쾌한 기운이 넘쳐흐르는 인상이에요. 표정이 살아 있고 재치가 넘쳐 분위기 메이커인 타입이죠. 붙임성이 좋아 어디서든 금세 어울려요. 밝고 유쾌한 에너지로 주변을 즐겁게 만드는 얼굴입니다."},
+  {key:"bear_m", emoji:"🐻‍❄️", name:"곰돌이상", g:"male", tag:"듬직·포근",
+   p:{eyeSlant:0.42, eyeSize:0.48, faceRound:0.85, mouthWide:0.58, eyeGap:0.50, browEye:0.40, noseLen:0.54, jawTaper:0.90},
+   traits:["둥근 윤곽", "듬직함", "포근함", "다정미"],
+   desc:"둥글고 포근한 윤곽에 듬직함이 묻어나는 인상이에요. 든든하고 다정해 곁에 있으면 안심되는 타입이죠. 큰 덩치에 순한 매력이 반전으로 다가와요. 믿음직스럽고 정 많은 곰돌이 같은 얼굴입니다."},
+  {key:"dog_m", emoji:"🐕", name:"강아지상(남)", g:"male", tag:"다정·훈훈",
+   p:{eyeSlant:0.36, eyeSize:0.62, faceRound:0.60, mouthWide:0.60, eyeGap:0.50, browEye:0.44, noseLen:0.50, jawTaper:0.68},
+   traits:["순한 눈", "다정함", "훈훈미", "친근함"],
+   desc:"순한 눈매와 편안한 미소가 다정함을 뿜는 인상이에요. 밝고 훈훈해 다가가기 쉬운 사랑받는 타입이죠. 솔직하고 사교적이라 인기가 많아요. 편안하고 정겨운 매력의 훈남 얼굴입니다."},
+  {key:"fox_m", emoji:"🦊", name:"여우상(남)", g:"male", tag:"세련·시크",
+   p:{eyeSlant:0.78, eyeSize:0.42, faceRound:0.32, mouthWide:0.48, eyeGap:0.42, browEye:0.65, noseLen:0.60, jawTaper:0.40},
+   traits:["갸름한 얼굴", "시크함", "세련미", "분위기"],
+   desc:"갸름한 얼굴에 시크하고 세련된 기운이 감도는 인상이에요. 도회적이고 분위기 있어 눈에 띄는 타입이죠. 총명하고 여유로운 눈빛이 매력이에요. 트렌디하고 스타일리시한 얼굴입니다."},
+  {key:"eagle", emoji:"🦅", name:"독수리상", g:"male", tag:"날카·카리스마",
+   p:{eyeSlant:0.72, eyeSize:0.44, faceRound:0.35, mouthWide:0.52, eyeGap:0.45, browEye:0.70, noseLen:0.62, jawTaper:0.42},
+   traits:["날카로운 눈", "카리스마", "강렬함", "위엄"],
+   desc:"날카로운 눈매에 강렬한 카리스마가 뿜어나는 인상이에요. 예리하고 위엄 있어 시선을 압도하는 타입이죠. 냉철해 보이면서 리더의 기운이 있어요. 강인하고 존재감 넘치는 얼굴입니다."},
+  {key:"leopard", emoji:"🐆", name:"표범상", g:"male", tag:"시크·섹시",
+   p:{eyeSlant:0.72, eyeSize:0.48, faceRound:0.42, mouthWide:0.55, eyeGap:0.44, browEye:0.62, noseLen:0.55, jawTaper:0.50},
+   traits:["또렷한 눈", "시크함", "섹시함", "야성미"],
+   desc:"또렷하고 매혹적인 눈매에 시크한 야성미가 흐르는 인상이에요. 세련되면서 섹시한 분위기라 강한 매력을 지닌 타입이죠. 도도하면서 부드러운 반전이 있어요. 시선을 사로잡는 매혹적인 얼굴입니다."},
+  {key:"hawk", emoji:"🦅", name:"매상", g:"male", tag:"예리·지적",
+   p:{eyeSlant:0.68, eyeSize:0.48, faceRound:0.40, mouthWide:0.50, eyeGap:0.46, browEye:0.66, noseLen:0.60, jawTaper:0.45},
+   traits:["예리한 눈", "지적임", "날렵함", "냉철함"],
+   desc:"예리한 눈빛에 지적이고 날렵한 기운이 감도는 인상이에요. 냉철하고 총명해 신뢰감을 주는 타입이죠. 빈틈없어 보이면서 여유가 있어요. 스마트하고 세련된 얼굴입니다."},
+  {key:"bull", emoji:"🐂", name:"황소상", g:"male", tag:"우직·강인",
+   p:{eyeSlant:0.48, eyeSize:0.46, faceRound:0.62, mouthWide:0.65, eyeGap:0.48, browEye:0.55, noseLen:0.58, jawTaper:0.82},
+   traits:["강인한 윤곽", "우직함", "듬직함", "힘있음"],
+   desc:"강인한 윤곽에 우직하고 듬직한 기운이 감도는 인상이에요. 든든하고 힘있어 믿고 의지하게 되는 타입이죠. 묵묵하면서 정 깊은 매력이 있어요. 성실하고 신뢰가는 얼굴입니다."},
+  {key:"deer_m", emoji:"🦌", name:"사슴상(남)", g:"male", tag:"선한·부드",
+   p:{eyeSlant:0.46, eyeSize:0.70, faceRound:0.42, mouthWide:0.48, eyeGap:0.55, browEye:0.55, noseLen:0.55, jawTaper:0.48},
+   traits:["맑은 눈", "선함", "부드러움", "순수함"],
+   desc:"맑은 눈망울에 선하고 부드러운 기운이 감도는 인상이에요. 여리면서 따뜻해 편안한 느낌을 주는 타입이죠. 순수하고 다정한 매력이 있어요. 보고 있으면 마음이 놓이는 얼굴입니다."},
+  {key:"panda_m", emoji:"🐼", name:"판다상(남)", g:"male", tag:"호감·편안",
+   p:{eyeSlant:0.44, eyeSize:0.55, faceRound:0.80, mouthWide:0.50, eyeGap:0.60, browEye:0.42, noseLen:0.52, jawTaper:0.82},
+   traits:["둥근 얼굴", "호감형", "편안함", "귀여움"],
+   desc:"둥근 얼굴에 편안하고 호감 가는 기운이 감도는 인상이에요. 순하면서 개성 있어 눈에 띄는 호감형이죠. 다정하고 유쾌한 매력이 있어요. 남녀노소에게 사랑받는 얼굴입니다."},
+  {key:"rabbit_m", emoji:"🐰", name:"토끼상(남)", g:"male", tag:"동안·부드",
+   p:{eyeSlant:0.46, eyeSize:0.72, faceRound:0.62, mouthWide:0.42, eyeGap:0.52, browEye:0.44, noseLen:0.46, jawTaper:0.68},
+   traits:["동안", "부드러움", "순한 눈", "앳됨"],
+   desc:"동그란 눈에 부드럽고 앳된 기운이 감도는 인상이에요. 순하고 편안해 다가가기 쉬운 동안 타입이죠. 여리고 사랑스러운 매력이 있어요. 나이보다 어려 보이는 훈훈한 얼굴입니다."},
+  {key:"cheetah", emoji:"🐆", name:"치타상", g:"male", tag:"날렵·스피드",
+   p:{eyeSlant:0.66, eyeSize:0.50, faceRound:0.40, mouthWide:0.52, eyeGap:0.44, browEye:0.60, noseLen:0.54, jawTaper:0.48},
+   traits:["날렵한 눈", "스피드감", "시크함", "세련미"],
+   desc:"날렵한 눈매에 스피드감 있는 시크함이 흐르는 인상이에요. 세련되고 민첩해 보이는 스타일리시한 타입이죠. 날카로우면서 여유가 있어요. 트렌디하고 감각적인 얼굴입니다."},
+  {key:"gorilla", emoji:"🦍", name:"고릴라상", g:"male", tag:"듬직·상남",
+   p:{eyeSlant:0.46, eyeSize:0.42, faceRound:0.68, mouthWide:0.66, eyeGap:0.46, browEye:0.55, noseLen:0.58, jawTaper:0.88},
+   traits:["강인한 인상", "듬직함", "상남자", "존재감"],
+   desc:"강인하고 듬직한 인상에 상남자 기운이 뿜어나는 얼굴이에요. 든든하고 힘있어 보호본능을 주는 타입이죠. 우직하면서 정 깊은 반전 매력이 있어요. 믿음직스럽고 존재감 있는 얼굴입니다."},
+  {key:"shiba", emoji:"🐕‍🦺", name:"시바견상", g:"male", tag:"깜찍·댄디",
+   p:{eyeSlant:0.55, eyeSize:0.58, faceRound:0.55, mouthWide:0.55, eyeGap:0.48, browEye:0.48, noseLen:0.48, jawTaper:0.60},
+   traits:["또렷한 눈", "깜찍함", "댄디함", "시크귀여움"],
+   desc:"또렷한 눈에 깜찍하면서 댄디한 기운이 공존하는 인상이에요. 시크한 듯 귀여운 반전 매력의 타입이죠. 새침하면서 애교 있는 밸런스가 좋아요. 자꾸 보고 싶어지는 매력적인 얼굴입니다."},
+  {key:"dino", emoji:"🦖", name:"공룡상", g:"male", tag:"개성·강렬",
+   p:{eyeSlant:0.58, eyeSize:0.48, faceRound:0.50, mouthWide:0.66, eyeGap:0.46, browEye:0.55, noseLen:0.55, jawTaper:0.72},
+   traits:["강렬한 인상", "개성미", "박력", "존재감"],
+   desc:"강렬하고 개성 있는 인상에 박력이 넘치는 얼굴이에요. 한 번 보면 잊히지 않는 존재감을 지닌 타입이죠. 독특하면서 카리스마 있는 매력이 있어요. 유니크하고 눈에 띄는 개성파 얼굴입니다."},
+  {key:"capybara", emoji:"🦫", name:"카피바라상", g:"male", tag:"느긋·힐링",
+   p:{eyeSlant:0.42, eyeSize:0.52, faceRound:0.75, mouthWide:0.54, eyeGap:0.56, browEye:0.40, noseLen:0.56, jawTaper:0.85},
+   traits:["느긋한 눈", "힐링", "여유", "순둥함"],
+   desc:"느긋한 눈빛에 여유롭고 힐링되는 기운이 감도는 인상이에요. 서두르지 않는 편안한 분위기라 곁에 있으면 마음이 놓이는 타입이죠. 순둥하고 정겨운 매력이 있어요. 보고 있으면 힐링되는 얼굴입니다."},
+  {key:"raccoon", emoji:"🦝", name:"너구리상", g:"male", tag:"넉살·친근",
+   p:{eyeSlant:0.52, eyeSize:0.62, faceRound:0.65, mouthWide:0.56, eyeGap:0.50, browEye:0.44, noseLen:0.46, jawTaper:0.68},
+   traits:["또렷한 눈", "넉살", "친근함", "유쾌함"],
+   desc:"또렷한 눈에 넉살 좋고 친근한 기운이 감도는 인상이에요. 붙임성 좋고 유쾌해 어디서든 잘 어울리는 타입이죠. 능청스러우면서 귀여운 매력이 있어요. 정겹고 편안한 얼굴입니다."},
+  {key:"dinosaur2", emoji:"🦕", name:"브라키오상", g:"any", tag:"순둥·거대",
+   p:{eyeSlant:0.42, eyeSize:0.58, faceRound:0.55, mouthWide:0.52, eyeGap:0.60, browEye:0.42, noseLen:0.62, jawTaper:0.70},
+   traits:["긴 얼굴", "순둥함", "여유", "독특함"],
+   desc:"길쭉한 윤곽에 순둥하고 여유로운 기운이 감도는 독특한 인상이에요. 큰 덩치에 순한 매력이 반전으로 다가오는 타입이죠. 느긋하고 정겨운 분위기가 있어요. 개성 있으면서 편안한 얼굴입니다."},
+  {key:"mole", emoji:"🦟", name:"두더지상", g:"any", tag:"순박·귀염",
+   p:{eyeSlant:0.44, eyeSize:0.66, faceRound:0.68, mouthWide:0.44, eyeGap:0.52, browEye:0.36, noseLen:0.42, jawTaper:0.72},
+   traits:["작은 눈", "순박함", "귀염", "소박함"],
+   desc:"작고 오밀조밀한 눈에 순박하고 소박한 기운이 감도는 인상이에요. 꾸밈없고 정겨운 분위기라 편안한 타입이죠. 어딘가 어리숙한 귀여움이 있어요. 정 많고 사랑스러운 얼굴입니다."},
+  {key:"axolotl", emoji:"🦎", name:"아홀로틀상", g:"any", tag:"몽환·큐트",
+   p:{eyeSlant:0.48, eyeSize:0.74, faceRound:0.72, mouthWide:0.55, eyeGap:0.62, browEye:0.38, noseLen:0.42, jawTaper:0.75},
+   traits:["넓은 미소", "몽환미", "큐트함", "개성"],
+   desc:"넓은 미소에 몽환적이고 큐트한 개성이 묻어나는 인상이에요. 독특하면서 사랑스러운 분위기의 타입이죠. 어딘가 신비로운 귀여움이 있어요. 유니크하고 매력적인 얼굴입니다."},
+  {key:"quokka", emoji:"🦘", name:"쿼카상", g:"any", tag:"미소·행복",
+   p:{eyeSlant:0.48, eyeSize:0.68, faceRound:0.75, mouthWide:0.60, eyeGap:0.54, browEye:0.40, noseLen:0.44, jawTaper:0.80},
+   traits:["환한 미소", "행복함", "긍정", "친근함"],
+   desc:"환하게 웃는 미소에 행복하고 긍정적인 기운이 넘치는 인상이에요. '세상에서 가장 행복한 동물'처럼 밝은 타입이죠. 보고 있으면 덩달아 웃게 되는 매력이 있어요. 긍정 에너지가 넘치는 얼굴입니다."},
+  {key:"redpanda", emoji:"🐾", name:"레서판다상", g:"any", tag:"깜찍·개성",
+   p:{eyeSlant:0.55, eyeSize:0.72, faceRound:0.66, mouthWide:0.46, eyeGap:0.50, browEye:0.44, noseLen:0.44, jawTaper:0.68},
+   traits:["또렷한 눈", "깜찍함", "개성미", "귀여움"],
+   desc:"또렷한 눈에 깜찍하고 개성 있는 기운이 감도는 인상이에요. 판다와 여우를 섞은 듯 독특하게 귀여운 타입이죠. 톡톡 튀는 매력이 있어요. 눈길을 사로잡는 사랑스러운 얼굴입니다."},
 ];
-
 const $ = id => document.getElementById(id);
 const photoInput = $("photo");
 const pickBtn = $("pickBtn");
@@ -231,44 +428,149 @@ function setMsg(text, type){
   msg.className = "msg" + (type ? " "+type : "");
 }
 
-// HEIC/HEIF 여부 판별 (타입이 비어 오는 경우가 많아 확장자도 함께 확인)
-function isHeic(f){
+// ── 이미지 로딩 전략 ────────────────────────────────
+// 원칙: 먼저 브라우저에게 그대로 열게 해본다(대부분의 사진은 이대로 열림).
+// 열리지 않을 때(주로 아이폰 HEIC)만 변환을 시도한다.
+// 이렇게 하면 정상 사진이 판별 로직 때문에 막히는 일이 없다.
+
+// HEIC/HEIF 가능성 판단 (확장자 + MIME + 매직넘버). 변환 시도 여부 결정에만 사용.
+async function looksLikeHeic(f){
   const name = (f.name||"").toLowerCase();
   const type = (f.type||"").toLowerCase();
-  return type.includes("heic") || type.includes("heif") ||
-         name.endsWith(".heic") || name.endsWith(".heif");
+  if(type.includes("heic")||type.includes("heif")||name.endsWith(".heic")||name.endsWith(".heif")) return true;
+  // 매직넘버: ....ftyp + heic/heix/mif1/msf1/hevc 계열
+  try{
+    const buf = new Uint8Array(await f.slice(0, 16).arrayBuffer());
+    const brand = String.fromCharCode(...buf.slice(8,12)).toLowerCase();
+    const ftyp = String.fromCharCode(...buf.slice(4,8));
+    if(ftyp === "ftyp" && (brand.startsWith("hei")||brand==="mif1"||brand==="msf1"||brand.startsWith("hev"))) return true;
+  }catch(_){}
+  return false;
+}
+
+// 파일이 브라우저에서 <img>로 열리는지 시험 (열리면 그 URL 반환)
+function tryOpenAsImage(file){
+  return new Promise(resolve=>{
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    let done = false;
+    const finish = ok => { if(!done){ done = true; resolve(ok ? url : null); if(!ok) URL.revokeObjectURL(url); } };
+    img.onload = ()=> finish(img.naturalWidth > 0);
+    img.onerror = ()=> finish(false);
+    setTimeout(()=> finish(false), 8000); // 안전 타임아웃
+    img.src = url;
+  });
+}
+
+// heic-to 스크립트가 로드될 때까지 대기 (defer 타이밍 대비)
+function waitForHeicTo(timeoutMs){
+  return new Promise(resolve=>{
+    if(typeof HeicTo !== "undefined"){ resolve(true); return; }
+    const start = Date.now();
+    const t = setInterval(()=>{
+      if(typeof HeicTo !== "undefined"){ clearInterval(t); resolve(true); }
+      else if(Date.now() - start > timeoutMs){ clearInterval(t); resolve(false); }
+    }, 100);
+  });
+}
+
+// HEIC → JPEG 변환
+// 전략: 1) 브라우저 네이티브 디코딩(아이폰 사파리는 OS HEVC 디코더로 바로 됨)
+//       2) 실패하면 heic-to 라이브러리(최신 libheif)로 폴백
+async function convertHeic(f){
+  // 1) 네이티브 시도 (아이폰에서 가장 확실, 라이브러리 불필요)
+  if(window.createImageBitmap){
+    try{
+      const bitmap = await createImageBitmap(f);
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(bitmap, 0, 0);
+      bitmap.close && bitmap.close();
+      const blob = await new Promise((res,rej)=>
+        canvas.toBlob(b=> b?res(b):rej(new Error("canvas encode failed")), "image/jpeg", 0.92)
+      );
+      return toJpegFile(blob, f.name);
+    }catch(_){ /* 크롬/파폭은 여기서 실패 → 아래 라이브러리로 */ }
+  }
+
+  // 2) heic-to 라이브러리 폴백 (최신 libheif로 heic2any가 못 읽던 포맷 처리)
+  const ready = await waitForHeicTo(6000);
+  if(!ready) throw new Error("HEIC 변환 도구 로드 실패 (네트워크 확인)");
+  const blob = await HeicTo({ blob: f, type: "image/jpeg", quality: 0.9 });
+  return toJpegFile(blob, f.name);
+}
+
+// Blob → 이름 붙인 JPEG File
+function toJpegFile(blob, origName){
+  const base = (origName||"photo").replace(/\.[^.]+$/, "");
+  return new File([blob], base + ".jpg", { type: "image/jpeg" });
 }
 
 photoInput.addEventListener("change", async ()=>{
   const f = photoInput.files[0];
   if(!f){ return; }
 
-  let usable = f;
+  // 동영상 등 명백한 비이미지 차단
+  if((f.type||"").startsWith("video/")){
+    setMsg("동영상이 아니라 얼굴 사진을 올려주세요.", "err");
+    return;
+  }
 
-  if(isHeic(f)){
-    if(typeof heic2any === "undefined"){
-      setMsg("아이폰 사진(HEIC) 변환 도구를 불러오지 못했어요. 잠시 후 새로고침하거나, 아이폰 설정 → 카메라 → 포맷을 '높은 호환성'으로 바꿔 다시 촬영해 주세요.", "err");
-      return;
+  setMsg("사진을 확인하는 중…", "");
+
+  let usable = null;
+  let openedURL = null;
+  let lastError = "";
+
+  const isHeic = await looksLikeHeic(f);
+
+  try{
+    // 1) HEIC로 의심되면 먼저 변환 시도 (convertHeic이 네이티브→라이브러리 순으로 처리)
+    if(isHeic){
+      setMsg("아이폰 사진을 변환하는 중…", "");
+      try{
+        usable = await convertHeic(f);
+      }catch(convErr){
+        lastError = (convErr && convErr.message) || String(convErr);
+        console.error("HEIC 변환 실패:", convErr);
+        // 변환 실패해도 혹시 브라우저가 열 수 있으면 그대로 사용
+        openedURL = await tryOpenAsImage(f);
+        if(openedURL){ usable = f; }
+      }
     }
-    setMsg("아이폰 사진을 변환하는 중…", "");
-    try{
-      const converted = await heic2any({ blob: f, toType: "image/jpeg", quality: 0.9 });
-      const blob = Array.isArray(converted) ? converted[0] : converted;
-      usable = new File([blob], (f.name||"photo").replace(/\.(heic|heif)$/i, "") + ".jpg", { type: "image/jpeg" });
-    }catch(ex){
-      console.error("HEIC 변환 실패:", ex);
-      setMsg("아이폰 사진 변환에 실패했어요. 아이폰 설정 → 카메라 → 포맷을 '높은 호환성'으로 바꿔 다시 촬영하거나, 다른 사진을 시도해 주세요.", "err");
-      return;
+
+    // 2) 아직 못 정했으면: 브라우저에게 그대로 열게 해본다
+    if(!usable){
+      openedURL = await tryOpenAsImage(f);
+      if(openedURL){ usable = f; }
     }
-  } else if(!(f.type||"").startsWith("image/")){
-    setMsg("이미지 파일만 올릴 수 있어요.", "err");
+
+    // 3) 그래도 못 열었고 HEIC 시도를 안 했다면: 마지막으로 변환 시도
+    if(!usable && !isHeic){
+      try{
+        setMsg("사진을 변환하는 중…", "");
+        usable = await convertHeic(f);
+      }catch(e2){ lastError = (e2 && e2.message) || String(e2); }
+    }
+  }catch(ex){
+    lastError = (ex && ex.message) || String(ex);
+    console.error("이미지 처리 예외:", ex);
+  }
+
+  if(!usable){
+    const tail = lastError ? "  (원인: " + lastError + ")" : "";
+    setMsg("이 사진을 열지 못했어요. 아이폰이라면 설정 → 카메라 → 포맷을 '높은 호환성'으로 바꿔 다시 찍거나, 사진을 JPG로 저장해 올려주세요." + tail, "err");
     return;
   }
 
   currentFile = usable;
 
+  // 미리보기 URL 준비 (이미 연 URL 재사용, 없으면 새로 생성)
   if(photoURL) URL.revokeObjectURL(photoURL);
-  photoURL = URL.createObjectURL(usable);
+  photoURL = openedURL && usable === f ? openedURL : URL.createObjectURL(usable);
 
   preview.onerror = ()=>{ setMsg("이미지를 표시할 수 없어요. 다른 사진을 시도해 주세요.", "err"); };
   preview.src = photoURL;
@@ -286,12 +588,40 @@ changeBtn.addEventListener("click", ()=>{
   setMsg("", "");
 });
 
+// TensorFlow 백엔드 초기화: WebGL이 안 되는 기기(일부 모바일·인앱 브라우저)를 위해
+// webgl → wasm → cpu 순으로 시도. 마지막 cpu는 어디서든 동작(느리지만 안전).
+async function initBackend(){
+  const tf = faceapi.tf;
+  if(!tf) return; // tf 미노출이면 face-api 기본 동작에 맡김
+  // wasm 파일 경로를 CDN으로 지정 (로컬에 .wasm 없어서 나던 404 방지)
+  try{
+    if(tf.wasm && tf.wasm.setWasmPaths){
+      tf.wasm.setWasmPaths("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-wasm/dist/");
+    }
+  }catch(_){}
+
+  const tryBackend = async (name)=>{
+    try{
+      await tf.setBackend(name);
+      await tf.ready();
+      return tf.getBackend() === name;
+    }catch(_){ return false; }
+  };
+
+  if(await tryBackend("webgl")) return;
+  if(await tryBackend("wasm"))  return;
+  await tryBackend("cpu"); // 최후의 보루
+}
+
 function loadModels(){
   if(modelLoadPromise) return modelLoadPromise;
-  modelLoadPromise = Promise.all([
-    faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-    faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-  ]);
+  modelLoadPromise = (async ()=>{
+    await initBackend();
+    await Promise.all([
+      faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+      faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+    ]);
+  })();
   return modelLoadPromise;
 }
 
@@ -299,10 +629,19 @@ submitBtn.addEventListener("click", async ()=>{
   setMsg("", "");
   const file = currentFile || photoInput.files[0];
   if(!file){ setMsg("얼굴 사진을 먼저 올려주세요.", "err"); return; }
+
+  // 성별 필수
+  const genderEl = document.querySelector('input[name=gender]:checked');
+  if(!genderEl){ setMsg("성별을 선택해 주세요.", "err"); return; }
+
   if(typeof faceapi === "undefined"){
     setMsg("분석 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. (file://로 직접 열면 차단될 수 있어요)", "err");
     return;
   }
+
+  // 로딩 화면으로 교체하면 입력칸이 사라지므로, 값을 먼저 읽어둔다
+  const nameVal = ($("name") ? $("name").value.trim() : "");
+  const genderVal = genderEl.value;
 
   showLoading();
 
@@ -337,10 +676,8 @@ submitBtn.addEventListener("click", async ()=>{
       return;
     }
     const feat = extractFeatures(det.landmarks);
-    const gender = (document.querySelector('input[name=gender]:checked')||{}).value || "중성";
-    const name = $("name").value.trim();
-    const ranked = matchAnimals(feat, gender, name);
-    showResult(ranked, name);
+    const ranked = matchAnimals(feat, genderVal, nameVal);
+    showResult(ranked, nameVal);
   }catch(ex){
     console.error("detection failed:", ex);
     restore("분석 중 문제가 생겼어요. 다른 사진으로 다시 시도해 주세요.");
@@ -363,35 +700,54 @@ function fileToImage(file){
 function extractFeatures(lm){
   const pts = lm.positions;
   const dist=(a,b)=>Math.hypot(a.x-b.x, a.y-b.y);
-  const faceW = dist(pts[0], pts[16]);
-  const faceH = dist(pts[27], pts[8]);
+  const faceW = dist(pts[0], pts[16]);            // 얼굴 너비(광대)
+  const jawW  = dist(pts[4], pts[12]);            // 턱 너비
+  const faceH = dist(pts[27], pts[8]);            // 콧대~턱끝
   const lInner=pts[39], lOuter=pts[36];
   const rInner=pts[42], rOuter=pts[45];
   const eyeW = (dist(lInner,lOuter)+dist(rInner,rOuter))/2;
+
+  // 눈꼬리 기울기
   const slant = (((lInner.y-lOuter.y)+(rInner.y-rOuter.y))/2)/(eyeW||1);
+  // 눈 크기(세로/가로)
   const lH=(dist(pts[37],pts[41])+dist(pts[38],pts[40]))/2;
   const rH=(dist(pts[43],pts[47])+dist(pts[44],pts[46]))/2;
   const eyeOpen=((lH+rH)/2)/(eyeW||1);
-  const mouthW=dist(pts[48],pts[54]);
-  const mouthRatio=mouthW/(faceW||1);
+  // 입 너비
+  const mouthRatio=dist(pts[48],pts[54])/(faceW||1);
+  // 얼굴 가로세로(클수록 둥근/넓은)
   const faceRatio=faceW/(faceH||1);
+  // 눈 사이 간격(미간)
+  const eyeGap = dist(pts[39],pts[42])/(eyeW||1);
+  // 눈썹~눈 거리(눈두덩. 클수록 시원/서구적)
+  const browEye = ((dist(pts[19],pts[37])+dist(pts[24],pts[44]))/2)/(faceH||1);
+  // 코 길이(콧대 상단~코끝)
+  const noseLen = dist(pts[27],pts[33])/(faceH||1);
+  // 턱 뾰족함(턱너비/얼굴너비. 작을수록 갸름/V라인)
+  const jawTaper = jawW/(faceW||1);
+
   const norm=(v,lo,hi)=>Math.max(0,Math.min(1,(v-lo)/(hi-lo)));
   return {
     eyeSlant: norm(slant,-0.05,0.28),
     eyeSize:  norm(eyeOpen,0.22,0.42),
     faceRound:norm(faceRatio,0.9,1.5),
     mouthWide:norm(mouthRatio,0.28,0.5),
+    eyeGap:   norm(eyeGap,0.55,1.05),
+    browEye:  norm(browEye,0.10,0.22),
+    noseLen:  norm(noseLen,0.42,0.62),
+    jawTaper: norm(jawTaper,0.62,0.92),
   };
 }
 
 function matchAnimals(feat, gender, name){
   let pool = ANIMALS.filter(a=>{
     if(a.g==="any") return true;
-    if(gender==="남성") return true;
-    if(gender==="여성") return a.g!=="male";
+    if(gender==="남성") return a.g==="male";
+    if(gender==="여성") return a.g==="female";
     return true;
   });
-  const weights={eyeSlant:1.1, eyeSize:1.2, faceRound:1.0, mouthWide:0.8};
+  const weights={eyeSlant:1.1, eyeSize:1.2, faceRound:1.0, mouthWide:0.8,
+                 eyeGap:0.7, browEye:0.8, noseLen:0.7, jawTaper:0.9};
   const seed=hashSeed(name+"|"+gender);
   const scored=pool.map((a,i)=>{
     let d=0,wsum=0;
@@ -449,11 +805,83 @@ function showResult(ranked, name){
       '</div>' +
       '<button class="again" onclick="location.reload()">다른 사진으로 다시</button>' +
     '</div>';
+
+  // 이력 저장
+  saveHistory({
+    name: name || "",
+    animal: best.name,
+    emoji: best.emoji,
+    tag: best.tag,
+    pct: ranked[0].pct,
+    at: Date.now()
+  });
+}
+
+// ── 분석 이력 (localStorage) ──────────────────────
+const HISTORY_KEY = "animalface_history";
+
+function loadHistory(){
+  try{
+    const raw = localStorage.getItem(HISTORY_KEY);
+    return raw ? JSON.parse(raw) : [];
+  }catch(_){ return []; }
+}
+
+function saveHistory(entry){
+  try{
+    const list = loadHistory();
+    list.unshift(entry);              // 최신순
+    const trimmed = list.slice(0, 20); // 최근 20개만 보관
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed));
+  }catch(_){ /* 저장 실패해도 앱은 계속 동작 */ }
+}
+
+function clearHistory(){
+  try{ localStorage.removeItem(HISTORY_KEY); }catch(_){}
+  const box = document.getElementById("historyBox");
+  if(box) box.remove();
+}
+
+function fmtTime(ts){
+  const d = new Date(ts);
+  const p = n => String(n).padStart(2,"0");
+  return d.getFullYear()+"."+p(d.getMonth()+1)+"."+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
+}
+
+// 초기 화면 하단에 이력 렌더
+function renderHistory(){
+  const list = loadHistory();
+  const old = document.getElementById("historyBox");
+  if(old) old.remove();
+  if(!list.length) return;
+
+  const bodyEl = document.getElementById("body");
+  if(!bodyEl) return;
+
+  const rows = list.map(h=>
+    '<div class="hist-row">' +
+      '<span class="hist-emoji">'+h.emoji+'</span>' +
+      '<span class="hist-main">'+(h.name?escapeHtml(h.name)+' · ':'')+h.animal+'</span>' +
+      '<span class="hist-pct">'+h.pct+'%</span>' +
+      '<span class="hist-time">'+fmtTime(h.at)+'</span>' +
+    '</div>').join("");
+
+  const div = document.createElement("div");
+  div.id = "historyBox";
+  div.className = "history";
+  div.innerHTML =
+    '<div class="hist-head"><h4>지난 결과</h4>' +
+      '<button type="button" class="hist-clear" onclick="clearHistory()">기록 지우기</button></div>' +
+    rows;
+  bodyEl.appendChild(div);
 }
 
 function escapeHtml(s){
   return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+
+// 초기 화면에 지난 결과 표시
+renderHistory();
 </script>
 </body>
 </html>
